@@ -2,7 +2,7 @@ import { appError, type Result } from '@/lib/api';
 import * as appRepository from '@/lib/db/repositories/apps';
 import type { AppConfig, AppOpenMode, AppPermission, AppType, Flag } from '@/lib/db/schema';
 
-/** 可写字段；id / rank / status 由服务端管。 */
+/** 可写字段；省略 status 时保留现有值，新增时使用默认值。 */
 export type AppBaseItem = {
   name: string;
   type: AppType;
@@ -12,6 +12,7 @@ export type AppBaseItem = {
   permission: AppPermission;
   url: string;
   config: AppConfig;
+  status?: Flag;
 };
 
 export type AppItem = AppBaseItem & {
@@ -64,7 +65,7 @@ export function list(signedIn: boolean): AppItem[] {
   return appRepository.selectAll().filter((app) => signedIn || app.permission !== 'signed-in');
 }
 
-/** 排在末尾；status 走库里的默认值。 */
+/** 排在末尾。 */
 export function create(input: AppBaseItem): AppItem {
   return appRepository.insertAtEnd({
     ...input,
@@ -99,6 +100,10 @@ export function save(input: AppSaveParams): Result<AppItem> {
 
   if (input.id !== undefined && (typeof input.id !== 'string' || !input.id)) {
     return { ok: false, error: appError('apps.INVALID_ID') };
+  }
+
+  if (input.status !== undefined && input.status !== 0 && input.status !== 1) {
+    return { ok: false, error: appError('apps.INVALID_STATUS') };
   }
 
   const { id, ...fields } = input;

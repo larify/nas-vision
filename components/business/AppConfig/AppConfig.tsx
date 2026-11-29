@@ -6,13 +6,13 @@ import { move as moveItems } from '@dnd-kit/helpers';
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppEdit } from '@/components/business/AppConfig/AppEdit';
-import { AppRow } from '@/components/business/AppConfig/AppRow';
+import { AppRow, SortableAppRow } from '@/components/business/AppConfig/AppRow';
 import { WindowContent } from '@/components/common/SplitWindowModal';
 import { LiquidGlass } from '@/components/common/LiquidGlass';
 import { Loading } from '@/components/common/Loading';
 import { Button } from '@/components/ui/button';
 import { fetchApi } from '@/lib/api/client';
-import type { AppItem, AppDeleteRes } from '@/lib/services/apps';
+import type { AppItem, AppDeleteRes, AppSaveRes } from '@/lib/services/apps';
 import { useAppList } from '@/stores/app-list';
 import { useToast } from '@/hooks/useToast';
 
@@ -59,41 +59,88 @@ function AppConfigActions({
   );
 }
 
-function SortableAppList({
-  apps,
-  sorting,
-  disabled,
-  removing,
-  pendingId,
-  busy,
-  onDraggingChange,
-  onPendingChange,
-  onTogglePending,
-  onMove,
-  onEdit,
-  onDelete,
-}: {
+type AppListBaseProps = {
   apps: AppItem[];
-  sorting: boolean;
   disabled: boolean;
   removing: boolean;
   pendingId: string | null;
   busy: boolean;
+  onEdit: (id: string) => void;
+  onTogglePending: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
+};
+
+type EnabledAppListProps = AppListBaseProps & {
+  type: 'enabled';
+  sorting: boolean;
   onDraggingChange: (dragging: boolean) => void;
   onPendingChange: (id: string | null) => void;
-  onTogglePending: (id: string) => void;
   onMove: (id: string, beforeId: string | null) => Promise<void>;
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => Promise<void>;
-}) {
+  onTogglePermission: (app: AppItem) => Promise<void>;
+};
+
+type DisabledAppListProps = AppListBaseProps & {
+  type: 'disabled';
+};
+
+type AppListProps = EnabledAppListProps | DisabledAppListProps;
+
+function AppList(props: AppListProps) {
+  const t = useTranslations();
+  const { apps, disabled, removing, pendingId, busy, onEdit, onTogglePending, onDelete } = props;
+
+  if (apps.length === 0) {
+    return null;
+  }
+
+  const content = (
+    <div
+      className="shrink-0 divide-y divide-white/10 overflow-hidden rounded-3xl bg-white/8"
+      aria-busy={props.type === 'enabled' && props.sorting}
+    >
+      {apps.map((app, index) => {
+        const rowProps = {
+          app,
+          disabled,
+          removing,
+          pending: pendingId === app.id,
+          deleting: busy,
+          onEdit: (item: AppItem) => onEdit(item.id),
+          onRemove: () => onTogglePending(app.id),
+          onDelete: () => void onDelete(app.id),
+        };
+
+        return props.type === 'enabled' ? (
+          <SortableAppRow
+            key={app.id}
+            {...rowProps}
+            index={index}
+            onTogglePermission={() => void props.onTogglePermission(app)}
+          />
+        ) : (
+          <AppRow key={app.id} {...rowProps} />
+        );
+      })}
+    </div>
+  );
+
+  if (props.type === 'disabled') {
+    return (
+      <div className="flex shrink-0 flex-col gap-3">
+        <h2 className="px-1 text-sm text-white/55">{t('apps.disabledApps')}</h2>
+        {content}
+      </div>
+    );
+  }
+
   return (
     <DragDropProvider
       onDragStart={() => {
-        onDraggingChange(true);
-        onPendingChange(null);
+        props.onDraggingChange(true);
+        props.onPendingChange(null);
       }}
       onDragEnd={(event) => {
-        onDraggingChange(false);
+        props.onDraggingChange(false);
         if (event.canceled) {
           return;
         }
@@ -102,27 +149,12 @@ function SortableAppList({
         const id = String(event.operation.source?.id ?? '');
         const index = ordered.findIndex((app) => app.id === id);
 
-        if (index >= 0) {
-          void onMove(id, ordered[index + 1]?.id ?? null);
+        if (index >= 0 && ordered.some((app, position) => app.id !== apps[position]?.id)) {
+          void props.onMove(id, ordered[index + 1]?.id ?? null);
         }
       }}
     >
-      <div className="shrink-0 divide-y divide-white/10 overflow-hidden rounded-3xl bg-white/8" aria-busy={sorting}>
-        {apps.map((app, index) => (
-          <AppRow
-            key={app.id}
-            app={app}
-            index={index}
-            disabled={disabled}
-            onEdit={(item) => onEdit(item.id)}
-            removing={removing}
-            pending={pendingId === app.id}
-            deleting={busy}
-            onRemove={() => onTogglePending(app.id)}
-            onDelete={() => void onDelete(app.id)}
-          />
-        ))}
-      </div>
+      {content}
     </DragDropProvider>
   );
 }
@@ -137,6 +169,7 @@ export function AppConfig() {
   const [removing, setRemoving] = useState(false);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingPermission, setUpdatingPermission] = useState(false);
   const apps = useAppList((state) => state.apps);
   const status = useAppList((state) => state.status);
   const error = useAppList((state) => state.error);
@@ -153,7 +186,40 @@ export function AppConfig() {
     }
   }, [sortError, t, toast]);
 
-  const busy = dragging || sorting || deletingId !== null;
+  const busy = dragging || sorting || deletingId !== null || updatingPermission;
+
+  const togglePermission = async (app: AppItem) => {
+    if (busy || removing || editing !== null) {
+      return;
+    }
+
+    setUpdatingPermission(true);
+    try {
+      const response = await fetchApi<AppSaveRes>('/api/apps/update', {
+        id: app.id,
+        name: app.name,
+        type: app.type,
+        image: app.image,
+        scale: app.scale,
+        external: app.external,
+        permission: app.permission === 'public' ? 'signed-in' : 'public',
+        url: app.url,
+        config: app.config,
+      });
+
+      if (!response.success) {
+        toast.add({ type: 'error', title: response.message });
+
+        return;
+      }
+
+      await list();
+    } catch (cause) {
+      toast.add({ type: 'error', title: cause instanceof Error ? cause.message : t('common.connectionFailed') });
+    } finally {
+      setUpdatingPermission(false);
+    }
+  };
 
   const remove = async (id: string) => {
     if (busy) {
@@ -181,6 +247,8 @@ export function AppConfig() {
 
   // idle 是首帧（effect 还没跑），和 loading 一起当加载态，免得先闪一屏空列表
   const loading = status === 'idle' || status === 'loading';
+  const enabledApps = apps.filter((app) => app.status === 1);
+  const disabledApps = apps.filter((app) => app.status === 0);
 
   return (
     <WindowContent
@@ -203,20 +271,35 @@ export function AppConfig() {
             <Loading />
           </div>
         ) : (
-          <SortableAppList
-            apps={apps}
-            sorting={sorting}
-            disabled={sorting || deletingId !== null || editing !== null}
-            removing={removing}
-            pendingId={pendingId}
-            busy={busy}
-            onDraggingChange={setDragging}
-            onPendingChange={setPendingId}
-            onTogglePending={(id) => setPendingId((value) => (value === id ? null : id))}
-            onMove={move}
-            onEdit={(id) => setEditing({ id })}
-            onDelete={remove}
-          />
+          <>
+            <AppList
+              type="enabled"
+              apps={enabledApps}
+              sorting={sorting}
+              disabled={sorting || deletingId !== null || updatingPermission || editing !== null}
+              removing={removing}
+              pendingId={pendingId}
+              busy={busy}
+              onDraggingChange={setDragging}
+              onPendingChange={setPendingId}
+              onTogglePending={(id) => setPendingId((value) => (value === id ? null : id))}
+              onMove={move}
+              onEdit={(id) => setEditing({ id })}
+              onDelete={remove}
+              onTogglePermission={togglePermission}
+            />
+            <AppList
+              type="disabled"
+              apps={disabledApps}
+              disabled={busy || editing !== null}
+              removing={removing}
+              pendingId={pendingId}
+              busy={busy}
+              onEdit={(id) => setEditing({ id })}
+              onTogglePending={(id) => setPendingId((value) => (value === id ? null : id))}
+              onDelete={remove}
+            />
+          </>
         )}
 
         <p role="status" aria-live="polite" className="sr-only">

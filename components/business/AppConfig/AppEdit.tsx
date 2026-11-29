@@ -109,6 +109,7 @@ export function AppEdit({ id, onSuccess, onCancel }: AppEditProps) {
       scale: app?.scale ?? 100,
       external: form.external,
       permission: form.permission,
+      status: form.status ? 1 : 0,
       url: form.url,
       config:
         form.type === 'plugin'
