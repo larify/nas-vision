@@ -9,7 +9,7 @@ export type WindowControlsConfig = {
   maximize?: WindowControlType;
 };
 
-export type WindowState = 'closed' | 'normal' | 'maximized';
+export type WindowState = 'closed' | 'minimized' | 'normal' | 'maximized';
 
 export type WindowContextValue = {
   id: string;
@@ -36,6 +36,7 @@ export type LiquidGlassModalProps = {
   size?: ModalSize;
   style?: CSSProperties;
   modal?: boolean;
+  minimized?: boolean;
   transparent?: boolean;
   top?: boolean;
   closeOnOverlay?: boolean;
@@ -53,6 +54,7 @@ export type WindowHeaderRenderProps = { onDragStart: PointerEventHandler<HTMLEle
 export type WindowModalHeader = boolean | HeaderContent | ((props: WindowHeaderRenderProps) => HeaderContent);
 
 export type WindowModalProps = Omit<LiquidGlassModalProps, 'children' | 'header'> & {
+  onMinimizedChange?: (minimized: boolean) => void;
   showClose?: boolean;
   id?: string;
   src?: string;

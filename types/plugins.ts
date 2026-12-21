@@ -37,6 +37,7 @@ export interface PluginManifest {
   transparent?: boolean;
   fit?: boolean;
   resizable?: boolean;
+  minimizable?: boolean;
   top?: boolean;
   closeOnOverlay?: boolean;
   header?: WindowModalHeader;

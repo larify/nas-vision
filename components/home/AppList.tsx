@@ -8,7 +8,7 @@ import { Loading } from '@/components/common/Loading';
 import { useSession } from '@/lib/auth-client';
 import { useAppList } from '@/stores/app-list';
 import styles from '@/styles/AppList.module.css';
-import { AppItem } from './AppItem';
+import { AppItem, PluginWindow } from './AppItem';
 import { AppPage, APP_PAGE_CAPACITY } from './AppPage';
 
 export function AppList() {
@@ -48,7 +48,7 @@ export function AppList() {
     items: apps.slice(index * APP_PAGE_CAPACITY, (index + 1) * APP_PAGE_CAPACITY),
   }));
 
-  return loading ? (
+  const grid = loading ? (
     <div className="h-156 w-300">
       <Loading />
     </div>
@@ -92,5 +92,13 @@ export function AppList() {
         ))}
       </Swiper>
     </div>
+  );
+
+  return (
+    <>
+      {/* 窗口按应用 ID 挂载，图标跨槽位或跨页移动时保留运行状态。 */}
+      {apps.map((app) => (app.type === 'plugin' ? <PluginWindow key={app.id} {...app} /> : null))}
+      {grid}
+    </>
   );
 }

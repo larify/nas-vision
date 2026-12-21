@@ -1,5 +1,6 @@
 import { ParallaxBackground } from '@/components/home/ParallaxBackground';
 import { AppList } from '@/components/home/AppList';
+import { DynamicIsland } from '@/components/home/DynamicIsland';
 import { Indicator } from '@/components/home/Indicator';
 import { HomeSidebar } from './HomeSidebar';
 
@@ -7,6 +8,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen">
       <ParallaxBackground />
+      <DynamicIsland />
 
       <aside className="flex min-w-31 flex-1 flex-col justify-center">
         <HomeSidebar />

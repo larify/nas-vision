@@ -21,6 +21,8 @@ function WindowModalContent({
   id,
   open,
   onOpenChange,
+  minimized,
+  onMinimizedChange,
   onClose,
   src,
   title,
@@ -48,16 +50,16 @@ function WindowModalContent({
 
     return {
       id: id ?? generatedId,
-      state: !open ? 'closed' : maximized ? 'maximized' : 'normal',
+      state: !open ? 'closed' : minimized ? 'minimized' : maximized ? 'maximized' : 'normal',
       open,
       maximized,
       close,
-      minimize: close,
+      minimize: onMinimizedChange ? () => onMinimizedChange(true) : close,
       maximize: () => setMaximized(true),
-      restore: () => setMaximized(false),
+      restore: minimized && onMinimizedChange ? () => onMinimizedChange(false) : () => setMaximized(false),
       toggleMaximize: () => setMaximized((value) => !value),
     };
-  }, [id, generatedId, open, maximized, onOpenChange, onClose]);
+  }, [id, generatedId, open, minimized, onMinimizedChange, maximized, onOpenChange, onClose]);
   const isTransparent = transparent || windowContext.state === 'maximized';
   const showHeader = header !== false;
   const controls = showHeader ? (
@@ -101,6 +103,7 @@ function WindowModalContent({
         <LiquidGlassModal
           {...props}
           open={open}
+          minimized={minimized}
           onOpenChange={onOpenChange}
           onClose={onClose}
           className={maximizedStyles?.className}

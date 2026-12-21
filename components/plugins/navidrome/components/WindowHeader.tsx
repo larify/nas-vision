@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { Loader, Play, RefreshCw, Trash2, X } from 'lucide-react';
+import { Loader, Minus, Play, RefreshCw, Trash2, X } from 'lucide-react';
 import { LiquidGlass } from '@/components/common/LiquidGlass';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -25,7 +25,7 @@ export default function WindowHeader({
   deleting,
 }: WindowHeaderProps) {
   const t = useNavidromeTranslations();
-  const { close, maximized } = useWindow();
+  const { close, minimize, maximized } = useWindow();
   const onDragStart = useContext(WindowDragContext);
   const Surface = maximized ? 'div' : LiquidGlass;
 
@@ -34,18 +34,32 @@ export default function WindowHeader({
       onPointerDown={onDragStart ?? undefined}
       className="pointer-events-auto absolute inset-x-5 top-3.5 z-40 flex min-h-12 touch-none items-center justify-between text-white select-none"
     >
-      <Surface className="pointer-events-auto shrink-0 rounded-full">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full text-white"
-          aria-label={t('common.close')}
-          title={t('common.close')}
-          onClick={close}
-        >
-          <X aria-hidden />
-        </Button>
-      </Surface>
+      <div className="flex items-center gap-2">
+        <Surface className="pointer-events-auto shrink-0 rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full text-white"
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            onClick={close}
+          >
+            <X aria-hidden />
+          </Button>
+        </Surface>
+        <Surface className="pointer-events-auto shrink-0 rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full text-white"
+            aria-label={t('common.minimize')}
+            title={t('common.minimize')}
+            onClick={minimize}
+          >
+            <Minus aria-hidden />
+          </Button>
+        </Surface>
+      </div>
       <div className="flex shrink-0 items-center gap-2">
         {onDeletePlaylist ? (
           <Surface className="pointer-events-auto shrink-0 rounded-full">

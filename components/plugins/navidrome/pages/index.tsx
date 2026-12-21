@@ -5,6 +5,7 @@ import { useLocale } from 'next-intl';
 import { useShallow } from 'zustand/react/shallow';
 import { usePlugin } from '@/hooks/usePlugin';
 import type { PluginViewProps } from '@/types/plugins';
+import useMiniPlayer from '../hooks/useMiniPlayer';
 import type { MusicItem, NavidromeListParams, NavidromeSearchKind, Section } from '../types';
 import useMusicList from '../hooks/useMusicList';
 import useSongStar from '../hooks/useSongStar';
@@ -60,6 +61,9 @@ function MusicLibrary({ path }: PluginViewProps) {
   const [showQueue, setShowQueue] = useState(false);
   const { deletePlaylist, deleting } = usePlaylist();
   const { star, starring } = useSongStar();
+
+  useMiniPlayer();
+
   const searchKind: NavidromeSearchKind =
     selection.section === 'artists' ? 'artist' : selection.section === 'albums' ? 'album' : 'song';
   const params: NavidromeListParams = query ? { section: 'search', query, searchKind } : selection;

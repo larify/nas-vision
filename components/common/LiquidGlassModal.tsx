@@ -12,6 +12,22 @@ import styles from '@/styles/LiquidGlassModal.module.css';
 
 const DEFAULT_SIZE: ModalSize = { width: 480, height: 400 };
 
+// 锁定滚动时浏览器可能为滚动条预留空间，恢复窗口时保持同一居中基准。
+function trackViewportWidth(viewport: HTMLDivElement | null) {
+  if (!viewport) {
+    return;
+  }
+
+  const update = () => {
+    viewport.style.width = `${window.innerWidth}px`;
+  };
+
+  update();
+  window.addEventListener('resize', update);
+
+  return () => window.removeEventListener('resize', update);
+}
+
 function resize(popup: HTMLElement, width: number, height: number) {
   popup.style.width = `${Math.max(240, Math.min(width, window.innerWidth - 48))}px`;
   popup.style.height = `${Math.max(160, Math.min(height, window.innerHeight - 48))}px`;
@@ -102,6 +118,7 @@ function ResizeHandle() {
 
 export function LiquidGlassModal({
   open,
+  minimized,
   onOpenChange,
   onClose,
   title,
@@ -125,7 +142,7 @@ export function LiquidGlassModal({
   return (
     <WindowDragContext.Provider value={startDrag}>
       <Dialog
-        open={open}
+        open={open && !minimized}
         onOpenChange={(next) => {
           onOpenChange(next);
           if (!next) {
@@ -135,7 +152,11 @@ export function LiquidGlassModal({
         modal={modal}
         disablePointerDismissal={!closeOnOverlay}
       >
-        <DialogPortal className={cn(top && 'relative z-[1100]')}>
+        <DialogPortal
+          keepMounted={minimized !== undefined}
+          hidden={minimized}
+          className={cn(top && 'relative z-[1100]')}
+        >
           {modal ? (
             <DialogOverlay
               forceRender
@@ -146,7 +167,10 @@ export function LiquidGlassModal({
             />
           ) : null}
 
-          <DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
+          <DialogPrimitive.Viewport
+            ref={minimized !== undefined ? trackViewportWidth : undefined}
+            className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center"
+          >
             <DialogPrimitive.Popup
               {...dragHandlers}
               data-window-popup=""

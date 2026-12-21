@@ -3,7 +3,7 @@
 import { AppWindow, ExternalLink } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { LiquidGlass } from '@/components/common/LiquidGlass';
 import { WindowModal } from '@/components/common/WindowModal';
 import { Button } from '@/components/ui/button';
@@ -98,7 +98,14 @@ function AppUrlDialog({
   );
 }
 
+function AppSidebar({ name, image }: { name: string; image: string }) {
+  useAppSidebar(name, image);
+
+  return null;
+}
+
 function AppPluginDialog({
+  id,
   name,
   image,
   page,
@@ -107,6 +114,7 @@ function AppPluginDialog({
 }: {
   name: string;
   image: string;
+  id: AppRecord['id'];
   page: ReturnType<typeof usePlugin>['page'];
   plugin: ReturnType<typeof usePlugin>['app'];
   onClose: () => void;
@@ -114,13 +122,16 @@ function AppPluginDialog({
   const t = useTranslations();
   const PluginView = plugin.component;
   const size = plugin.manifest?.size;
-
-  useAppSidebar(name, image);
+  const activePluginId = useAppList((state) => state.activePluginId);
+  const setActivePluginId = useAppList((state) => state.setActivePluginId);
+  const minimized = plugin.manifest?.minimizable ? activePluginId !== id : undefined;
 
   return (
     <WindowModal
       open
       title={name}
+      minimized={minimized}
+      onMinimizedChange={plugin.manifest?.minimizable ? (value) => setActivePluginId(value ? null : id) : undefined}
       mode={plugin.manifest?.mode}
       header={plugin.manifest?.header}
       onOpenChange={(value) => {
@@ -136,6 +147,7 @@ function AppPluginDialog({
       closeOnOverlay={plugin.manifest?.closeOnOverlay ?? true}
       style={size ? { width: `min(${size.width}px, 90vw)`, height: `min(${size.height}px, 85vh)` } : undefined}
     >
+      {!minimized ? <AppSidebar name={name} image={image} /> : null}
       <PluginPageContext.Provider value={{ ...page, close: onClose }}>
         {plugin.isLoading ? (
           <Loading />
@@ -151,65 +163,66 @@ function AppPluginDialog({
   );
 }
 
+function releasePlugin(id: string) {
+  const state = useAppList.getState();
+
+  if (state.activePluginId === id) {
+    state.setActivePluginId(null);
+  }
+
+  useWindowsStore.getState().unregister(`app:${id}`);
+}
+
+export function PluginWindow({ id, name, image, config }: AppRecord) {
+  const { page, app: plugin } = usePlugin(typeof config.pluginName === 'string' ? config.pluginName : '');
+  const active = useAppList((state) => state.activePluginId === id);
+  const close = () => {
+    page.close();
+    releasePlugin(id);
+  };
+  const launch = useEffectEvent(() => {
+    useWindowsStore.getState().register({ id: `app:${id}`, type: 'plugin', close });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => page.open(), reducedMotion ? 0 : 350);
+
+    return () => clearTimeout(timer);
+  });
+
+  useEffect(() => {
+    if (active && !page.isOpen) {
+      return launch();
+    }
+  }, [active, page.isOpen]);
+
+  useEffect(() => () => releasePlugin(id), [id]);
+
+  return page.isOpen ? (
+    <AppPluginDialog id={id} name={name} image={image} page={page} plugin={plugin} onClose={close} />
+  ) : null;
+}
+
 export function AppItem({ id, name, image, type, url, external, config }: AppRecord) {
   const t = useTranslations();
-  const { page, app: plugin } = usePlugin(
-    type === 'plugin' && typeof config.pluginName === 'string' ? config.pluginName : '',
-  );
-  const activePluginId = useAppList((state) => state.activePluginId);
-  const setActivePluginId = useAppList((state) => state.setActivePluginId);
-  const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [open, setOpen] = useState(false);
+  const address = url.trim();
   const closeApp = () => {
-    if (launchTimer.current !== null) {
-      clearTimeout(launchTimer.current);
-      launchTimer.current = null;
-    }
-
-    page.close();
     setOpen(false);
-    const state = useAppList.getState();
-
-    if (state.activePluginId === id) {
-      state.setActivePluginId(null);
-    }
-
     useWindowsStore.getState().unregister(`app:${id}`);
   };
 
-  useEffect(
-    () => () => {
-      if (launchTimer.current) {
-        clearTimeout(launchTimer.current);
-      }
-
-      if (useAppList.getState().activePluginId === id) {
-        useAppList.getState().setActivePluginId(null);
-      }
-
-      useWindowsStore.getState().unregister(`app:${id}`);
-    },
-    [id],
-  );
-  const address = url.trim();
+  useEffect(() => {
+    if (open) {
+      return () => useWindowsStore.getState().unregister(`app:${id}`);
+    }
+  }, [id, open]);
 
   const openPage = () => {
     if (type === 'plugin') {
-      if (typeof config.pluginName !== 'string' || activePluginId !== null) {
-        return;
+      const state = useAppList.getState();
+
+      if (typeof config.pluginName === 'string' && state.activePluginId === null) {
+        state.setActivePluginId(id);
       }
-
-      useWindowsStore.getState().register({ id: `app:${id}`, type: 'plugin', close: closeApp });
-      setActivePluginId(id);
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      launchTimer.current = setTimeout(
-        () => {
-          launchTimer.current = null;
-          page.open();
-        },
-        reducedMotion ? 0 : 350,
-      );
 
       return;
     }
@@ -283,9 +296,6 @@ export function AppItem({ id, name, image, type, url, external, config }: AppRec
 
         <div className="h-full w-5" />
       </div>
-      {page.isOpen ? (
-        <AppPluginDialog name={name} image={image} page={page} plugin={plugin} onClose={closeApp} />
-      ) : null}
       {open ? <AppUrlDialog name={name} image={image} url={address} config={config} onClose={closeApp} /> : null}
     </>
   );

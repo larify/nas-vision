@@ -5,6 +5,8 @@
     "songCount": "{count, plural, one {# song} other {# songs}}",
     "albumCount": "{count, plural, one {# album} other {# albums}}",
     "itemCount": "{count, plural, one {# item} other {# items}}",
+    "minimize": "Minimize",
+    "restore": "Restore music window",
     "close": "Close"
   },
   "sections": {
@@ -50,6 +52,7 @@
     "albumPlaceholder": "Search albums"
   },
   "player": {
+    "expand": "Expand mini player",
     "queue": "Play queue",
     "upNext": "Up next",
     "emptyQueue": "Your queue is empty",

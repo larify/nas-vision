@@ -1,13 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { Disc3, ListMusic, UserRound } from 'lucide-react';
 import { pluginPath } from '@/lib/plugins/client';
 import { cn } from '@/lib/utils';
 import type { MusicItem } from '../types';
 
-export default function Cover({ item, className = 'rounded-[9px]' }: { item: MusicItem; className?: string }) {
+export default function Cover({
+  item,
+  className = 'rounded-[9px]',
+  fallback,
+}: {
+  item: MusicItem;
+  className?: string;
+  fallback?: ReactNode;
+}) {
   const [failed, setFailed] = useState(false);
   const Icon = item.kind === 'artist' ? UserRound : item.kind === 'playlist' ? ListMusic : Disc3;
 
@@ -19,7 +27,7 @@ export default function Cover({ item, className = 'rounded-[9px]' }: { item: Mus
       )}
       data-kind={item.kind}
     >
-      <Icon aria-hidden className="size-[32%]" strokeWidth={1} />
+      {fallback ?? <Icon aria-hidden className="size-[32%]" strokeWidth={1} />}
       {item.coverArt && !failed ? (
         <Image
           unoptimized

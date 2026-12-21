@@ -10,7 +10,7 @@ type Stores = {
   playlists: ReturnType<typeof createPlaylistsStore>;
 };
 
-const StoresContext = createContext<Stores | null>(null);
+export const StoresContext = createContext<Stores | null>(null);
 
 export function NavidromeStoreProvider({ children }: { children: ReactNode }) {
   const [stores] = useState<Stores>(() => ({ playback: createPlaybackStore(), playlists: createPlaylistsStore() }));
@@ -18,7 +18,7 @@ export function NavidromeStoreProvider({ children }: { children: ReactNode }) {
   return <StoresContext.Provider value={stores}>{children}</StoresContext.Provider>;
 }
 
-function useStores() {
+export function useStores() {
   const stores = useContext(StoresContext);
 
   if (!stores) {

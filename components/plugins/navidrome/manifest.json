@@ -12,6 +12,7 @@
   "header": false,
   "fit": true,
   "resizable": true,
+  "minimizable": true,
   "closeOnOverlay": false,
   "configs": [
     {

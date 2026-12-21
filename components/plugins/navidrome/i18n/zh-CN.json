@@ -5,6 +5,8 @@
     "songCount": "{count} 首歌曲",
     "albumCount": "{count} 张专辑",
     "itemCount": "{count} 项",
+    "minimize": "最小化",
+    "restore": "恢复音乐窗口",
     "close": "关闭"
   },
   "sections": {
@@ -50,6 +52,7 @@
     "albumPlaceholder": "搜索专辑"
   },
   "player": {
+    "expand": "展开迷你播放器",
     "queue": "播放队列",
     "upNext": "接下来播放",
     "emptyQueue": "还没有待播放的歌曲",
