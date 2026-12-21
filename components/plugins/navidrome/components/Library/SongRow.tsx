@@ -8,6 +8,7 @@ import Cover from '../Cover';
 import SongActions from './SongActions';
 
 type SongRowProps = {
+  playlistId?: string;
   song: MusicItem;
   songKey: string;
   index: number;
@@ -23,6 +24,7 @@ type SongRowProps = {
 };
 
 function SongRow({
+  playlistId,
   song,
   songKey,
   index,
@@ -116,7 +118,7 @@ function SongRow({
         <Heart size={16} fill={song.starred ? 'currentColor' : 'none'} />
       </Button>
       <span className="w-9 text-right text-[11px] tabular-nums">{duration(song.duration)}</span>
-      <SongActions song={song} starring={starring} onStar={() => onStar(song)} />
+      <SongActions playlistId={playlistId} song={song} starring={starring} onStar={() => onStar(song)} />
     </div>
   );
 }

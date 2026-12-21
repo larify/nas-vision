@@ -107,6 +107,7 @@
     "star": "收藏",
     "unstar": "取消收藏",
     "addToPlaylist": "添加到歌单",
+    "removeFromPlaylist": "从歌单移除",
     "noPlaylists": "暂无歌单",
     "addFailed": "添加到歌单失败，请重试。",
     "removeFailed": "从歌单移除失败，请重试。"

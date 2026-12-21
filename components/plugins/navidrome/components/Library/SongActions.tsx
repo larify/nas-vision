@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useSWRConfig } from 'swr';
 import { unstable_serialize as serializeInfinite } from 'swr/infinite';
-import { Ellipsis, Heart, ListPlus, Loader } from 'lucide-react';
+import { Ellipsis, Heart, ListXCorner, ListPlus, Loader } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,12 +16,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { pluginPath, pluginRequest } from '@/lib/plugins/client';
-import type { MusicItem } from '../../types';
+import type { MusicItem, NavidromeListRes } from '../../types';
 import { useNavidromeTranslations } from '../../i18n/useTranslations';
 import { usePlaylistsStore } from '../../stores/context';
 import useMusicList from '../../hooks/useMusicList';
 
 type SongActionsProps = {
+  playlistId?: string;
   song: MusicItem;
   starring: boolean;
   onStar: () => void;
@@ -67,7 +68,7 @@ function PlaylistSongMenuItem({
   );
 }
 
-export default function SongActions({ song, starring, onStar }: SongActionsProps) {
+export default function SongActions({ playlistId, song, starring, onStar }: SongActionsProps) {
   const locale = useLocale();
   const t = useNavidromeTranslations();
   const playlists = usePlaylistsStore((state) => state);
@@ -93,12 +94,11 @@ export default function SongActions({ song, starring, onStar }: SongActionsProps
           songId: song.id,
         });
       } catch (error) {
-        if (added) {
-          toast.add({
-            type: 'error',
-            title: error instanceof Error ? error.message : t('songActions.addFailed'),
-          });
-        }
+        toast.add({
+          type: 'error',
+          title:
+            error instanceof Error ? error.message : t(added ? 'songActions.addFailed' : 'songActions.removeFailed'),
+        });
 
         return;
       }
@@ -107,7 +107,12 @@ export default function SongActions({ song, starring, onStar }: SongActionsProps
 
       await mutate(
         (key: unknown) => {
-          if (!Array.isArray(key) || key[0] !== pluginPath('navidrome', '/api/list')) {
+          if (
+            !Array.isArray(key) ||
+            key[0] !== pluginPath('navidrome', '/api/list') ||
+            key[2]?.kind !== 'playlist' ||
+            key[2].id !== id
+          ) {
             return false;
           }
 
@@ -122,12 +127,23 @@ export default function SongActions({ song, starring, onStar }: SongActionsProps
         undefined,
         { revalidate: false },
       );
-      await Promise.all([...aggregates].map((key) => mutate(key)));
+      await Promise.all(
+        [...aggregates].map((key) => {
+          if (added) {
+            return mutate(key);
+          }
+
+          return mutate<NavidromeListRes[]>(key, (pages) =>
+            pages?.map((page) => ({
+              ...page,
+              items: page.items.filter((item) => item.id !== song.id),
+            })),
+          );
+        }),
+      );
       await playlists.list(locale);
     } catch {
-      if (added) {
-        toast.add({ type: 'warning', title: t('library.refreshFailed') });
-      }
+      toast.add({ type: 'warning', title: t('library.refreshFailed') });
     } finally {
       submitting.current = false;
       setPendingPlaylistId(null);
@@ -177,6 +193,15 @@ export default function SongActions({ song, starring, onStar }: SongActionsProps
               ) : null}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          {playlistId ? (
+            <DropdownMenuItem
+              disabled={pendingPlaylistId !== null}
+              onClick={() => void updatePlaylist(playlistId, false)}
+            >
+              <ListXCorner aria-hidden />
+              {t('songActions.removeFromPlaylist')}
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

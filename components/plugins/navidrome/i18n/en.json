@@ -107,6 +107,7 @@
     "star": "Favorite",
     "unstar": "Unfavorite",
     "addToPlaylist": "Add to playlist",
+    "removeFromPlaylist": "Remove from playlist",
     "noPlaylists": "No playlists available",
     "addFailed": "Unable to add to playlist. Please retry.",
     "removeFailed": "Unable to remove from playlist. Please retry."

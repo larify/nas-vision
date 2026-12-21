@@ -184,6 +184,7 @@ function MusicLibrary({ path }: PluginViewProps) {
             }}
           />
         }
+        playlistId={playlistId}
         items={items}
         isLoading={isNavigating || (isPlaylistOverview ? playlists.isLoading : listing.isLoading)}
         error={isNavigating ? undefined : isPlaylistOverview ? playlists.error : listing.error}

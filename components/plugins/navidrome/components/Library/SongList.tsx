@@ -8,6 +8,7 @@ import useVirtualRows from '../../hooks/useVirtualRows';
 import SongRow from './SongRow';
 
 type SongListProps = {
+  playlistId?: string;
   songs: MusicItem[];
   isQueue: boolean;
   source: string;
@@ -20,7 +21,7 @@ type SongSelection = { key: string; playback: number };
 
 const songLayout = () => ({ columns: 1, rowHeight: 64 });
 
-export default function SongList({ songs, isQueue, source, starringId, onPlay, onStar }: SongListProps) {
+export default function SongList({ playlistId, songs, isQueue, source, starringId, onPlay, onStar }: SongListProps) {
   const t = useNavidromeTranslations();
   const [selection, setSelection] = useState<SongSelection | null>(null);
   const skippedScroll = useRef<{ selection: SongSelection | null; playback: number | null }>({
@@ -80,6 +81,7 @@ export default function SongList({ songs, isQueue, source, starringId, onPlay, o
           return (
             <SongRow
               key={key}
+              playlistId={playlistId}
               song={song}
               songKey={key}
               index={songIndex}

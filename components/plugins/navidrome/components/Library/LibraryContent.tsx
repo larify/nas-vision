@@ -7,6 +7,7 @@ import SongList from './SongList';
 import LoadMore from './LoadMore';
 
 type LibraryContentProps = {
+  playlistId?: string;
   header: ReactNode;
   items: MusicItem[];
   isLoading: boolean;
@@ -25,6 +26,7 @@ type LibraryContentProps = {
 };
 
 export default function LibraryContent({
+  playlistId,
   header,
   items,
   isLoading,
@@ -60,6 +62,7 @@ export default function LibraryContent({
           {cards.length ? <CoverGrid items={cards} onOpen={onOpen} /> : null}
           {songs.length ? (
             <SongList
+              playlistId={playlistId}
               songs={songs}
               isQueue={isQueue}
               source={source}
